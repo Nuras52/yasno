@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Заказать презентацию или задачу · Ясно</title>
+<meta name="description" content="Соберите заказ за минуту: что нужно, предмет, срок. Сообщение откроется в WhatsApp.">
+<meta name="theme-color" content="#F3ECE0">
+<link rel="canonical" href="https://nuras52.github.io/yasno/zakaz.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Ясно">
+<meta property="og:url" content="https://nuras52.github.io/yasno/zakaz.html">
+<meta property="og:title" content="Заказать презентацию или задачу · Ясно">
+<meta property="og:description" content="Соберите заказ за минуту: что нужно, предмет, срок. Сообщение откроется в WhatsApp.">
+<meta property="og:image" content="https://nuras52.github.io/yasno/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23FF5A14'/><circle cx='16' cy='16' r='7' fill='%23140904'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="scrollcraft.css">
+<link rel="stylesheet" href="site.css">
+<noscript><style>[data-sc-in],[data-sc-stagger]>*,[data-sc-cue]{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body data-nav-solid>
+<div class="sc-grain" aria-hidden="true"></div>
+
+<header class="nav t-cream">
+  <a class="nav__logo" href="index.html">Ясно<i></i></a>
+  <ul class="nav__links" id="menu">
+    <li><a href="prezentacii.html">Презентации</a></li>
+    <li><a href="zadachi.html">Задачи с ИИ</a></li>
+    <li><a href="zakaz.html" aria-current="page">Заказать</a></li>
+  </ul>
+  <a class="btn" data-wa href="#order" aria-label="Написать в WhatsApp">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+    <span class="btn__long">Написать в WhatsApp</span>
+  </a>
+  <button class="nav__burger" type="button" aria-label="Меню" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="order t-cream" data-theme="cream" id="order" aria-labelledby="h-order">
+    <div class="order__panel">
+      <h1 class="display display--md" id="h-order">Соберите заказ <em>за&nbsp;минуту</em></h1>
+      <p class="lede">Отметьте, что нужно. Сообщение соберётся само и откроется в WhatsApp, останется нажать «Отправить».</p>
+
+      <form class="form" id="orderForm" novalidate>
+        <fieldset>
+          <legend>Что нужно</legend>
+          <div class="chips">
+            <label><input type="radio" name="what" value="Презентация" checked><span>Презентация</span></label>
+            <label><input type="radio" name="what" value="Конспект или пересказ"><span>Конспект</span></label>
+            <label><input type="radio" name="what" value="Текст или эссе"><span>Текст, эссе</span></label>
+            <label><input type="radio" name="what" value="Таблица или расчёт"><span>Таблица, расчёт</span></label>
+            <label><input type="radio" name="what" value="Перевод"><span>Перевод</span></label>
+            <label><input type="radio" name="what" value="Другое"><span>Другое</span></label>
+          </div>
+        </fieldset>
+
+        <div class="form__row">
+          <label class="field">
+            <span>Предмет и тема</span>
+            <input type="text" name="topic" placeholder="Например: история Казахстана, Абылай хан" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Срок</span>
+            <select name="when">
+              <option>Сегодня</option>
+              <option>Завтра</option>
+              <option selected>За 2–3 дня</option>
+              <option>За неделю</option>
+              <option>Не горит</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Подробности <i>необязательно</i></span>
+          <textarea name="details" rows="3" placeholder="Объём, число слайдов, язык, требования преподавателя"></textarea>
+        </label>
+
+        <div class="preview" aria-live="polite">
+          <span class="label">Сообщение</span>
+          <p id="orderPreview"></p>
+        </div>
+
+        <button class="btn btn--wide" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          Написать в WhatsApp
+        </button>
+        <p class="note">Цену называю, когда вижу задачу, и до начала работы. Оплата после согласования.</p>
+      </form>
+    </div>
+    <div class="order__art art">
+      <img class="art__img" src="phone.webp" alt="Телефон, из экрана выскакивают объёмные сообщения" loading="lazy">
+    </div>
+  </section>
+
+  <section class="sec t-lime" data-theme="lime" aria-labelledby="h-faq">
+    <div class="wrap split">
+      <div class="sec__head" data-sc-in>
+        <h2 class="display display--md" id="h-faq">Частые <em>вопросы</em></h2>
+      </div>
+      <div class="faq" data-sc-in data-sc-stagger="60">
+        <details>
+          <summary>Сколько стоит?</summary>
+          <p>Зависит от объёма и срока. Опишите задачу, и я назову цену до начала работы. Если не устроит, ничего не должны.</p>
+        </details>
+        <details>
+          <summary>Это делает ИИ?</summary>
+          <p>ИИ помогает с черновиком и скоростью. Факты, требования, оформление и язык проверяю сам, и только потом отдаю файл.</p>
+        </details>
+        <details>
+          <summary>Как быстро?</summary>
+          <p>Срочное возможно, но зависит от объёма. Срок называю сразу, как вижу задачу, и стараюсь отдать раньше.</p>
+        </details>
+        <details>
+          <summary>А если нужно поправить?</summary>
+          <p>Пишете в тот же чат, что изменить. Правки по исходному заданию делаю.</p>
+        </details>
+        <details>
+          <summary>Пройдёт проверку на уникальность?</summary>
+          <p>Не обещаю конкретный процент: системы проверки у вузов разные. Текст пишу под вашу задачу, а не копирую готовый. Если у преподавателя есть требования к проверке, скажите заранее.</p>
+        </details>
+        <details>
+          <summary>В каком формате файл?</summary>
+          <p>Презентации в PowerPoint или Google Слайдах, тексты в Word или Google Документах, таблицы в Excel. Можно сразу в PDF.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot t-ink" data-theme="ink">
+  <picture><source media="(max-width: 860px)" srcset="plane-m.webp"><img class="foot__photo" src="plane.webp" alt="" loading="lazy"></picture>
+  <span class="foot__word" aria-hidden="true">Ясно.</span>
+  <div class="foot__bar">
+    <nav aria-label="Страницы">
+      <a href="index.html">Главная</a>
+      <a href="prezentacii.html">Презентации</a>
+      <a href="zadachi.html">Задачи с ИИ</a>
+    </nav>
+    <span>© 2026 Ясно. Онлайн по Казахстану.</span>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
+<script src="scrollcraft.js"></script>
+<script src="site.js"></script>
+<script>
+(function () {
+  var f = document.getElementById('orderForm'), out = document.getElementById('orderPreview');
+  if (!f || !window.Yasno) return;
+  function msg() {
+    var what = (f.querySelector('input[name=what]:checked') || {}).value || 'Работа';
+    var topic = f.topic.value.trim(), when = f.when.value, det = f.details.value.trim();
+    var t = 'Здравствуйте! Нужно: ' + what.toLowerCase() + '.';
+    t += '\nПредмет и тема: ' + (topic || '…');
+    t += '\nСрок: ' + when.toLowerCase() + '.';
+    if (det) t += '\nПодробности: ' + det;
+    return t;
+  }
+  function render() { out.textContent = msg(); }
+  f.addEventListener('input', render);
+  f.addEventListener('change', render);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var a = document.createElement('a');
+    a.href = Yasno.waLink(msg()); a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
