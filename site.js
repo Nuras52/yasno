@@ -61,10 +61,25 @@
 
   /* Плавная прокрутка с инерцией (Lenis): страница катится мягко, без рывков.
      На телефоне палец и так листает плавно, там Lenis сам не вмешивается. */
-  if (window.Lenis && !reduce) {
+  /* Библиотека лежит на чужом сервере, поэтому сайт её не ждёт: сначала показывается
+     и работает всё своё, а плавность подключается сама, когда файл скачался.
+     Не скачался с первого адреса, пробуем второй. Нет обоих: обычная прокрутка. */
+  var smooth = function () {
+    if (!window.Lenis) return;
     var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
     var raf = function (t) { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
+  };
+  var loadLenis = function (urls) {
+    if (!urls.length) return;
+    var s = document.createElement('script');
+    s.src = urls[0]; s.async = true;
+    s.onload = smooth;
+    s.onerror = function () { s.remove(); loadLenis(urls.slice(1)); };
+    document.head.appendChild(s);
+  };
+  if (!reduce && !window.matchMedia('(pointer: coarse)').matches) {
+    loadLenis(['https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js', 'https://unpkg.com/lenis@1.1.20/dist/lenis.min.js']);
   }
 
   /* Фото в карточках и в финале медленно приближаются, пока листаешь:
