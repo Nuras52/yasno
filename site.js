@@ -109,7 +109,8 @@
   var intro = document.querySelector('.film__intro');
   if (intro && !reduce && window.scrollY < 10) {
     var root = document.documentElement;
-    var done = function () { root.classList.remove('intro-wait'); intro.classList.remove('is-on'); window.removeEventListener('scroll', onMove); setTimeout(function () { intro.remove(); }, 400); };
+    var over = false;
+    var done = function () { if (over) return; over = true; root.classList.remove('intro-wait'); intro.classList.remove('is-on'); window.removeEventListener('scroll', onMove); setTimeout(function () { intro.pause(); intro.removeAttribute('src'); intro.load(); intro.remove(); }, 400); };  /* недокачанное вступление бросаем, чтобы не мешало главному видео */
     var onMove = function () { if (window.scrollY > 40) done(); };
     var guard = setTimeout(function () { if (!intro.classList.contains('is-on')) done(); }, 2200);
     root.classList.add('intro-wait');
