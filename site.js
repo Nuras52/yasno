@@ -128,6 +128,7 @@
      (или повернули планшет), вертикальное видео растягивалось и мылилось.
      Здесь следим за шириной и подменяем файл на нужный. */
   var narrow = window.matchMedia('(max-width: 860px)');
+  if (window.YasnoSmooth) YasnoSmooth.take();            // плавный показ (smooth.js) забирает сцены себе; что ниже, для старых браузеров
   var clips = Array.prototype.slice.call(document.querySelectorAll('video[data-sc-src-mobile]'));
   clips.forEach(function (v) {
     v._wide = v.getAttribute('data-sc-src');
@@ -152,7 +153,7 @@
     if (narrow.addEventListener) narrow.addEventListener('change', fit); else narrow.addListener(fit);
   });
 
-  if (window.ScrollCraft) ScrollCraft.mount(document.body);
+  if (window.ScrollCraft) { var engine = ScrollCraft.mount(document.body); if (window.YasnoSmooth) YasnoSmooth.run(engine || ScrollCraft.instances[0]); }
   /* высоты секций появились только сейчас: пересчитать цвет шапки */
   requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
 })();
