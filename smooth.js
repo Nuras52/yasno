@@ -18,6 +18,7 @@
   var coarse = window.matchMedia('(pointer: coarse)').matches;
   var saver = navigator.connection && navigator.connection.saveData;
   var GLIDE = 70;                 // мс: за сколько картинка догоняет прокрутку
+  var FAST = 80;                 // кадров сцены в секунду: быстрее этого промежуточные кадры глаз не различает
   var list = [];
 
   /* ---- разбор mp4: где в файле лежит каждый кадр ---- */
@@ -47,23 +48,40 @@
     }
     var ss = tab('stss'), keys = [];
     for (var q = 0; q < dv.getUint32(ss); q++) keys.push(dv.getUint32(ss + 4 + q * 4) - 1);
+    /* файл хранит кадры не в том порядке, в каком их показывают: считаем место каждого на экране */
+    var ct = find(box.a, box.b, 'ctts'), pts = [], show = [], j = 0;
+    if (ct) for (var e = 0; e < dv.getUint32(ct.a + 4); e++) for (var m = dv.getUint32(ct.a + 8 + e * 8), off = dv.getInt32(ct.a + 12 + e * 8); m-- > 0;) pts.push(off);
+    var dt = dv.getUint32(tab('stts') + 8);
+    frames.map(function (_, i) { return i; }).sort(function (a, b) { return (a - b) * dt + (pts[a] || 0) - (pts[b] || 0); }).forEach(function (i) { show[i] = j++; });
     return {
-      n: n, frames: frames, keys: keys, w: dv.getUint16(av + 24), h: dv.getUint16(av + 26),
+      show: show, n: n, frames: frames, keys: keys, w: dv.getUint16(av + 24), h: dv.getUint16(av + 26),
       config: { codec: 'avc1.' + hex(buf[avcC.a + 1]) + hex(buf[avcC.a + 2]) + hex(buf[avcC.a + 3]), description: buf.slice(avcC.a, avcC.b) }
     };
   }
 
+  /* на этот кадр никто не опирается: его можно пропустить, остальные распакуются верно */
+  function spare(buf, a, b) {
+    while (a + 5 < b) { var t = buf[a + 4] & 31; if (t === 1 || t === 5) return !(buf[a + 4] & 96); a += 4 + (buf[a] << 24 | buf[a + 1] << 16 | buf[a + 2] << 8 | buf[a + 3]); }
+    return false;
+  }
   /* копия кадра, которую можно держать в памяти сколько угодно */
   function keep(frame) {
     var copy = function () {
       var c = document.createElement('canvas'); c.width = frame.displayWidth; c.height = frame.displayHeight;
       c.getContext('2d', { alpha: false }).drawImage(frame, 0, 0, c.width, c.height); frame.close(); return c;
     };
+    if (!coarse) {                                     // компьютер: холсты идут по кругу, новая видеопамять на каждый кадр не выделяется
+      var c = pool.pop(), w = frame.displayWidth, h = frame.displayHeight;
+      if (!c) c = document.createElement('canvas');
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      (c._x || (c._x = c.getContext('2d', { alpha: false }))).drawImage(frame, 0, 0, w, h); frame.close(); return Promise.resolve(c);
+    }
     if (!window.createImageBitmap) return Promise.resolve(copy());
     return createImageBitmap(frame).then(function (b) { frame.close(); return b; }, copy);
   }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function drop(p) { if (p && p.close) p.close(); else if (p) p.width = p.height = 0; }
+  var pool = [], SPARE = 10;
+  function drop(p) { if (p && p.close) p.close(); else if (p && !coarse && pool.length < SPARE) pool.push(p); else if (p) p.width = p.height = 0; }
 
   function Scene(video) {
     var S = this;
@@ -118,9 +136,10 @@
     S.pics = new Map(); S.have = {}; S.job = null; S.ver = (S.ver || 0) + 1;
     if (S.dec) { try { S.dec.close(); } catch (e) {} S.dec = null; }
   };
-  Scene.prototype.decode = function (g) {
+  /* level 3: все кадры группы, 2: без промежуточных, 1: только опорный */
+  Scene.prototype.decode = function (g, level) {
     var S = this, I = S.info, a = I.keys[g], b = I.keys[g + 1] || I.n, ver = S.ver;
-    var job = S.job = { g: g, at: a, copies: [] };
+    var job = S.job = { g: g, copies: [] };
     var broken = function () {
       if (S.job !== job) return;
       S.free(); if (++S.fails > 3) S.giveUp();         // распаковщик отобрали или он не справился
@@ -130,7 +149,7 @@
         S.dec = new VideoDecoder({
           output: function (f) {
             var J = S.job; if (!J || S.ver !== S.decVer) return f.close();
-            var i = J.at++;
+            var i = Math.round(f.timestamp / 20000); if (S.pics.has(i)) return f.close();
             J.copies.push(keep(f).then(function (p) { if (S.ver !== S.decVer || S.job !== J || S.pics.has(i)) drop(p); else S.pics.set(i, p); }));
           },
           error: function () { if (S.oops) S.oops(); }
@@ -138,9 +157,12 @@
         S.dec.configure(I.config); S.decVer = ver;
       }
       S.oops = broken;
-      for (var i = a; i < b; i++) S.dec.decode(new EncodedVideoChunk({ type: i === a ? 'key' : 'delta', timestamp: i * 20000, data: S.buf.subarray(I.frames[i][0], I.frames[i][1]) }));
+      for (var i = a; i < b; i++) {
+        var p = I.frames[i]; if (i > a && (level === 1 || (level === 2 && spare(S.buf, p[0], p[1])))) continue;
+        S.dec.decode(new EncodedVideoChunk({ type: i === a ? 'key' : 'delta', timestamp: I.show[i] * 20000, data: S.buf.subarray(p[0], p[1]) }));
+      }
       S.dec.flush().then(function () { return Promise.all(job.copies); }).then(function () {
-        if (S.job !== job) return; S.have[g] = 1; S.job = null; S.fails = 0;
+        if (S.job !== job) return; S.have[g] = level; S.job = null; S.fails = 0;
       }).catch(broken);
     } catch (e) { broken(); }
   };
@@ -151,6 +173,9 @@
     if (!act.live) { if (S.pics.size || S.dec) S.free(); if (S.info) S.cur = act.vp * (S.info.n - 1); return; }
     var got = S.ready(); if (!got) return;
     var I = S.info, last = (I.keys[got] || I.n) - 1, want = Math.min(act.vp * (I.n - 1), last);
+    /* скорость, кадров сцены в секунду: на быстрой прокрутке распаковываем реже, замедлилась: добираем остальные */
+    S.v = (S.v || 0) + (Math.abs(want - (S.want === undefined ? want : S.want)) / dt * 1000 - (S.v || 0)) * Math.min(1, dt / 60);
+    var level = S.v > FAST * 2.5 ? 1 : S.v > FAST ? 2 : 3;
     if (S.shown < 0) S.cur = Math.min(S.cur, last);
     if (Math.abs(want - S.want) > .01 || S.want === undefined) { S.want = want; S.still = 0; } else S.still += dt;
     if (S.still > 60) want = Math.round(want);          // прокрутка встала: доезжаем ровно до целого кадра
@@ -164,12 +189,18 @@
     if (y + vh < act.top || y > act.top + act.height) near = [g];   // сцены ещё не видно: только место входа, чтобы не занимать видеопамять
     if (!S.job) {
       for (var h in S.have) if (near.indexOf(+h) < 0) { for (var i = I.keys[h]; i < (I.keys[+h + 1] || I.n); i++) { drop(S.pics.get(i)); S.pics.delete(i); } delete S.have[h]; }
-      for (var k = 0; k < near.length; k++) if (near[k] >= 0 && near[k] < got && !S.have[near[k]]) { S.decode(near[k]); break; }
+      for (var k = 0; k < near.length; k++) if (near[k] >= 0 && near[k] < got && (S.have[near[k]] || 0) < level) { S.decode(near[k], level); break; }
     }
     /* рисуем нужный кадр, а если он ещё не готов, самый близкий к нему */
     var at = I.n > 100 ? S.cur : f;                      // в старых сценах по 72 кадра соседние слишком разные: там без перехода
-    var lo = Math.floor(at), mix = at - lo, pos = at; if (S.mix < 1) mix = clamp((mix - .5) / S.mix + .5);   // быстрые предметы: переход короче, чтобы контуры не двоились
-    var under = S.pics.get(lo), over = mix > .02 ? S.pics.get(lo + 1) : null;
+    var lo = Math.floor(at), mix = at - lo, pos = at;
+    var hi = lo + 1;
+    if (I.n > 100 && at > lo && !(S.pics.has(lo) && S.pics.has(hi))) {   // часть кадров пропущена: переходим между теми, что есть
+      while (lo > at - 8 && !S.pics.has(lo)) lo--; while (hi < at + 8 && !S.pics.has(hi)) hi++;
+      mix = (at - lo) / (hi - lo); pos = at;
+    }
+    if (S.mix < 1) mix = clamp((mix - .5) / S.mix + .5);   // быстрые предметы: переход короче, чтобы контуры не двоились
+    var under = S.pics.get(lo), over = mix > .02 ? S.pics.get(hi) : null;
     if (!under || (mix > .02 && !over)) {
       var best = -1; S.pics.forEach(function (p, i) { if (best < 0 || Math.abs(i - f) < Math.abs(best - f)) best = i; });
       if (best < 0) return;
